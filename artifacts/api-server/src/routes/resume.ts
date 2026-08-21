@@ -140,6 +140,21 @@ router.post("/resume/analyze", async (req, res) => {
     res.json({ ...validated, emailSent: true });
   } catch (error) {
     req.log.error({ err: error }, "Resume analysis failed");
+    const providerStatus =
+      typeof error === "object" && error !== null && "status" in error
+        ? Number((error as { status?: unknown }).status)
+        : 0;
+    const providerCode =
+      typeof error === "object" && error !== null && "code" in error
+        ? String((error as { code?: unknown }).code)
+        : "";
+    if (providerStatus === 429 || providerCode === "insufficient_quota") {
+      res.status(503).json({
+        error:
+          "AI analysis is temporarily unavailable because the OpenAI account has no remaining API quota. Add billing or credits to the OpenAI account, then try again.",
+      });
+      return;
+    }
     const message = error instanceof Error ? error.message : "Unable to analyze the resume.";
     const status = message.includes("Invalid") || message.includes("Expected") ? 400 : 500;
     res.status(status).json({ error: message });
