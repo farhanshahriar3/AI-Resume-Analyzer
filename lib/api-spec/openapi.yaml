@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: resume
+    description: AI-powered resume analysis
 paths:
   /healthz:
     get:
@@ -24,6 +26,37 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /resume/analyze:
+    post:
+      operationId: analyzeResume
+      tags: [resume]
+      summary: Analyze a PDF resume and email its report
+      description: Extracts resume content, scores it against a selected role, and sends a detailed report to the applicant.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResumeAnalysisInput"
+      responses:
+        "200":
+          description: Completed resume analysis
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResumeAnalysis"
+        "400":
+          description: Invalid upload or form data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Analysis or email delivery failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +66,68 @@ components:
           type: string
       required:
         - status
+    ResumeAnalysisInput:
+      type: object
+      required:
+        - resumeText
+        - email
+      properties:
+        resumeText:
+          type: string
+          minLength: 50
+        fileName:
+          type: string
+        email:
+          type: string
+          minLength: 3
+          pattern: "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+        role:
+          type: string
+        customRole:
+          type: string
+    ResumeAnalysis:
+      type: object
+      required:
+        - score
+        - role
+        - strengths
+        - missingSkills
+        - suggestions
+        - atsFeedback
+        - recommendation
+        - emailSent
+      properties:
+        score:
+          type: number
+          minimum: 0
+          maximum: 100
+        role:
+          type: string
+        strengths:
+          type: array
+          items:
+            type: string
+        missingSkills:
+          type: array
+          items:
+            type: string
+        suggestions:
+          type: array
+          items:
+            type: string
+        atsFeedback:
+          type: array
+          items:
+            type: string
+        recommendation:
+          type: string
+        emailSent:
+          type: boolean
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
 

@@ -1,0 +1,1 @@
+- [AI provider fallback](ai-provider-fallback.md) — this app uses a user-provided OpenAI key when Replit AI credits are unavailable.

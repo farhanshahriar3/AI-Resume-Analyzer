@@ -1,6 +1,6 @@
-# [Project name]
+# Resume Analyzer
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+An AI-powered resume coach that reviews PDF resumes for a target role, scores them for ATS readiness, and emails a detailed improvement report.
 
 ## Run & Operate
 
@@ -22,15 +22,20 @@ _Replace the heading above with the project's name, and this line with one sente
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/resume-analyzer/` — React/Vite web app with upload, role selection, loading state, and results UI.
+- `artifacts/api-server/src/routes/resume.ts` — server-side OpenAI analysis and Gmail report delivery.
+- `lib/api-spec/openapi.yaml` — source-of-truth contract for `POST /api/resume/analyze`.
+- `lib/api-client-react/src/generated/` and `lib/api-zod/src/generated/` — generated client hooks and validation schemas.
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- PDF text is extracted in the browser before the resume content is sent to the API.
+- The AI role is optional; the server asks the model to infer a target role when the user leaves it unset.
+- OpenAI analysis and Gmail delivery are server-only operations; the browser receives only the validated result.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+Users can upload a text-based PDF resume, select Backend Developer, Frontend Developer, HR / Human Resources, a custom role, or AI-inferred evaluation, then receive a 0–100 score, strengths, missing skills, ATS feedback, actionable suggestions, a recommendation, and a Gmail report.
 
 ## User preferences
 
@@ -38,7 +43,9 @@ _Populate as you build — explicit user instructions worth remembering across s
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- `OPENAI_API_KEY` must exist as a Replit Secret for analysis.
+- Gmail must be connected to the environment for report delivery.
+- Run API codegen after changing `lib/api-spec/openapi.yaml`.
 
 ## Pointers
 
