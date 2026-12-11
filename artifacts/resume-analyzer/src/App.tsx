@@ -133,6 +133,46 @@ function FileDropzone({
   );
 }
 
+async function extractTextInBrowser(nextFile: File): Promise<string> {
+  const bytes = new Uint8Array(await nextFile.arrayBuffer());
+  const pdf = await getDocument({ data: bytes }).promise;
+  try {
+    const pageTexts: string[] = [];
+    for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+      const page = await pdf.getPage(pageNumber);
+      const content = await page.getTextContent();
+      pageTexts.push(content.items.map((item) => ('str' in item ? item.str : '')).join(' '));
+    }
+    return pageTexts.join(' ').replace(/\u0000/g, ' ').replace(/\s+/g, ' ').trim();
+  } finally {
+    await pdf.cleanup().catch(() => undefined);
+  }
+}
+
+async function extractTextOnServer(nextFile: File): Promise<string> {
+  const formData = new FormData();
+  formData.append('file', nextFile);
+  const response = await fetch('/api/resume/extract', {
+    method: 'POST',
+    body: formData,
+  });
+  const payload = (await response.json().catch(() => null)) as { text?: string; error?: string } | null;
+  if (!response.ok) {
+    throw new Error(payload?.error || `PDF extraction failed with status ${response.status}.`);
+  }
+  return (payload?.text ?? '').replace(/\u0000/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function getApiErrorMessage(error: unknown): string {
+  if (typeof error === 'object' && error !== null && 'data' in error) {
+    const data = (error as { data?: unknown }).data;
+    if (typeof data === 'object' && data !== null && 'error' in data && typeof (data as { error?: unknown }).error === 'string') {
+      return (data as { error: string }).error;
+    }
+  }
+  return error instanceof Error ? error.message : 'Something interrupted the review. Please try again.';
+}
+
 function Home() {
   const [, setLocation] = useLocation();
   const analyzeResume = useAnalyzeResume();
@@ -146,6 +186,7 @@ function Home() {
   const [submitError, setSubmitError] = useState('');
 
   const handleFile = async (nextFile: File) => {
+    setSubmitError('');
     setFieldErrors((current) => ({ ...current, resume: '' }));
     if (nextFile.type !== 'application/pdf' && !nextFile.name.toLowerCase().endsWith('.pdf')) {
       setFile(null);
@@ -160,22 +201,38 @@ function Home() {
     setFile(nextFile);
     setIsReading(true);
     try {
-      const bytes = new Uint8Array(await nextFile.arrayBuffer());
-      const pdf = await getDocument({ data: bytes }).promise;
-      const pageTexts: string[] = [];
-      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
-        const page = await pdf.getPage(pageNumber);
-        const content = await page.getTextContent();
-        pageTexts.push(content.items.map((item) => ('str' in item ? item.str : '')).join(' '));
+      let text = '';
+      let browserError: unknown = null;
+
+      try {
+        text = await extractTextInBrowser(nextFile);
+      } catch (err) {
+        browserError = err;
+        console.warn('Browser PDF extraction failed, falling back to server extraction:', err);
       }
-      const text = pageTexts.join(' ').replace(/\u0000/g, ' ').replace(/\s+/g, ' ').trim();
-      setResumeText(text);
+
       if (text.length < 50) {
+        try {
+          const serverText = await extractTextOnServer(nextFile);
+          if (serverText.length > text.length) {
+            text = serverText;
+          }
+        } catch (serverErr) {
+          if (browserError) {
+            throw serverErr;
+          }
+        }
+      }
+
+      const boundedText = text.slice(0, 100000);
+      setResumeText(boundedText);
+      if (boundedText.length < 50) {
         setFieldErrors((current) => ({ ...current, resume: 'We could not find enough readable text in this PDF. Try an exported, text-based resume.' }));
       }
-    } catch {
+    } catch (err) {
       setResumeText('');
-      setFieldErrors((current) => ({ ...current, resume: 'We could not read that PDF. Please try another file.' }));
+      const fallbackMessage = err instanceof Error && err.message ? err.message : 'We could not read that PDF. Please try another file.';
+      setFieldErrors((current) => ({ ...current, resume: fallbackMessage }));
     } finally {
       setIsReading(false);
     }
@@ -186,7 +243,7 @@ function Home() {
     setSubmitError('');
     const errors: Record<string, string> = {};
     if (!file) errors.resume = 'Add your resume PDF to continue.';
-    if (resumeText.length < 50) errors.resume = 'Your resume needs at least 50 characters of readable text.';
+    else if (resumeText.length < 50) errors.resume = 'Your resume needs at least 50 characters of readable text.';
     if (!email.trim()) errors.email = 'Add the email where you would like your report sent.';
     else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) errors.email = 'That email address does not look quite right.';
     if (role === 'Other / custom' && customRole.trim().length < 2) errors.role = 'Tell us the role you are aiming for.';
@@ -213,8 +270,7 @@ function Home() {
         setLocation('/results');
       },
       onError: (error) => {
-        const message = error instanceof Error ? error.message : 'Something interrupted the review. Please try again.';
-        setSubmitError(message);
+        setSubmitError(getApiErrorMessage(error));
       },
     });
   };
@@ -237,7 +293,7 @@ function Home() {
               isReading={isReading}
               error={fieldErrors.resume ?? ''}
               onFile={handleFile}
-              onClear={() => { setFile(null); setResumeText(''); setFieldErrors((current) => ({ ...current, resume: '' })); }}
+              onClear={() => { setFile(null); setResumeText(''); setSubmitError(''); setFieldErrors((current) => ({ ...current, resume: '' })); }}
             />
             <div className="field-block">
               <div className="field-heading">

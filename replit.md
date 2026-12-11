@@ -23,7 +23,7 @@ An AI-powered resume coach that reviews PDF resumes for a target role, scores th
 ## Where things live
 
 - `artifacts/resume-analyzer/` — React/Vite web app with upload, role selection, loading state, and results UI.
-- `artifacts/api-server/src/routes/resume.ts` — server-side OpenAI analysis and Gmail report delivery.
+- `artifacts/api-server/src/routes/resume.ts` — server-side Gemini analysis and Gmail report delivery.
 - `lib/api-spec/openapi.yaml` — source-of-truth contract for `POST /api/resume/analyze`.
 - `lib/api-client-react/src/generated/` and `lib/api-zod/src/generated/` — generated client hooks and validation schemas.
 
@@ -31,7 +31,7 @@ An AI-powered resume coach that reviews PDF resumes for a target role, scores th
 
 - PDF text is extracted in the browser before the resume content is sent to the API.
 - The AI role is optional; the server asks the model to infer a target role when the user leaves it unset.
-- OpenAI analysis and Gmail delivery are server-only operations; the browser receives only the validated result.
+- Gemini analysis and Gmail delivery are server-only operations; the browser receives only the validated result.
 
 ## Product
 
@@ -43,7 +43,7 @@ _Populate as you build — explicit user instructions worth remembering across s
 
 ## Gotchas
 
-- `OPENAI_API_KEY` must exist as a Replit Secret for analysis.
+- `GEMINI_API_KEY` must exist as a Replit Secret for analysis.
 - Gmail must be connected to the environment for report delivery.
 - Run API codegen after changing `lib/api-spec/openapi.yaml`.
 

@@ -100,6 +100,9 @@ async function buildAll() {
       "puppeteer",
       "puppeteer-core",
       "electron",
+      "pdf-parse",
+      "pdfjs-dist",
+      "pdfjs-dist/*",
     ],
     sourcemap: "linked",
     plugins: [
