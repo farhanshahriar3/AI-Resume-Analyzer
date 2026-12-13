@@ -2,8 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 /**
- * Load key=value pairs from .env files into process.env without overriding
- * variables that are already defined in the environment.
+ * Load key=value pairs from .env files without overriding non-empty environment variables.
  */
 function parseAndApplyEnvFile(filePath: string): void {
   if (!fs.existsSync(filePath)) return;
@@ -17,7 +16,7 @@ function parseAndApplyEnvFile(filePath: string): void {
     if (eqIndex <= 0) continue;
 
     const key = line.slice(0, eqIndex).trim().replace(/^export\s+/, "");
-    if (!key || process.env[key] !== undefined) continue;
+    if (!key || process.env[key]?.trim()) continue;
 
     let value = line.slice(eqIndex + 1).trim();
     if (
