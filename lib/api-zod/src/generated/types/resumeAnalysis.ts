@@ -5,6 +5,13 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { AnalysisMode } from './analysisMode';
+import type { AtsAssessment } from './atsAssessment';
+import type { Confidence } from './confidence';
+import type { EvidenceItem } from './evidenceItem';
+import type { KeywordAnalysis } from './keywordAnalysis';
+import type { Recommendation } from './recommendation';
+import type { ScoreBreakdownItem } from './scoreBreakdownItem';
 
 export interface ResumeAnalysis {
   /**
@@ -18,5 +25,27 @@ export interface ResumeAnalysis {
   suggestions: string[];
   atsFeedback: string[];
   recommendation: string;
+  analysisMode: AnalysisMode;
+  targetRole: string;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  overallScore: number;
+  overallAssessment: string;
+  /**
+     * @minItems 6
+     * @maxItems 6
+     */
+  scoreBreakdown: ScoreBreakdownItem[];
+  evidence: EvidenceItem[];
+  missingEvidence: string[];
+  criticalIssues: string[];
+  recommendations: Recommendation[];
+  atsAssessment: AtsAssessment;
+  keywordAnalysis: KeywordAnalysis;
+  confidence: Confidence;
+  limitations: string[];
+  inputTruncated: boolean;
   emailSent: boolean;
 }

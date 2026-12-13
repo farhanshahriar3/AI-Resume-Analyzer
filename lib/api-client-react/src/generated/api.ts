@@ -140,8 +140,8 @@ export const getAnalyzeResumeUrl = () => {
 }
 
 /**
- * Extracts resume content, scores it against a selected role, and sends a detailed report to the applicant.
- * @summary Analyze a PDF resume and email its report
+ * Reviews extracted resume text in the explicitly requested role-readiness or job-match mode, calculates a weighted score, and sends a detailed report. Job-match mode requires a job description.
+ * @summary Analyze a resume and email its report
  */
 export const analyzeResume = async (resumeAnalysisInput: ResumeAnalysisInput, options?: Parameters<typeof customFetch>[1]): Promise<ResumeAnalysis> => {
 
@@ -190,7 +190,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AnalyzeResumeMutationError = ErrorType<ErrorResponse>
 
     /**
- * @summary Analyze a PDF resume and email its report
+ * @summary Analyze a resume and email its report
  */
 export const useAnalyzeResume = <TError = ErrorType<ErrorResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof analyzeResume>>, TError,{data: BodyType<ResumeAnalysisInput>}, TContext>, request?: SecondParameter<typeof customFetch>}

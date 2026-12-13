@@ -18,27 +18,61 @@ export const HealthCheckResponse = zod.object({
 
 
 /**
- * Extracts resume content, scores it against a selected role, and sends a detailed report to the applicant.
- * @summary Analyze a PDF resume and email its report
+ * Reviews extracted resume text in the explicitly requested role-readiness or job-match mode, calculates a weighted score, and sends a detailed report. Job-match mode requires a job description.
+ * @summary Analyze a resume and email its report
  */
 export const analyzeResumeBodyResumeTextMin = 50;
+export const analyzeResumeBodyResumeTextMax = 100000;
 
 export const analyzeResumeBodyEmailMin = 3;
 
 
 export const analyzeResumeBodyEmailRegExp = new RegExp('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+export const analyzeResumeBodyJobDescriptionMax = 20000;
+
 
 
 export const AnalyzeResumeBody = zod.object({
-  "resumeText": zod.string().min(analyzeResumeBodyResumeTextMin),
+  "resumeText": zod.string().min(analyzeResumeBodyResumeTextMin).max(analyzeResumeBodyResumeTextMax),
+  "analysisMode": zod.enum(['role_readiness', 'job_match']),
+  "resumeTextTruncated": zod.boolean().optional(),
   "fileName": zod.string().optional(),
   "email": zod.string().min(analyzeResumeBodyEmailMin).regex(analyzeResumeBodyEmailRegExp),
   "role": zod.string().optional(),
-  "customRole": zod.string().optional()
+  "customRole": zod.string().optional(),
+  "jobDescription": zod.string().min(1).max(analyzeResumeBodyJobDescriptionMax).optional()
 })
 
 export const analyzeResumeResponseScoreMin = 0;
 export const analyzeResumeResponseScoreMax = 100;
+
+export const analyzeResumeResponseOverallScoreMin = 0;
+export const analyzeResumeResponseOverallScoreMax = 100;
+export const analyzeResumeResponseOverallScoreMultipleOf = 1;
+
+export const analyzeResumeResponseScoreBreakdownItemWeightMin = 0;
+export const analyzeResumeResponseScoreBreakdownItemWeightMax = 100;
+export const analyzeResumeResponseScoreBreakdownItemWeightMultipleOf = 1;
+
+export const analyzeResumeResponseScoreBreakdownItemScoreMin = 0;
+export const analyzeResumeResponseScoreBreakdownItemScoreMax = 100;
+export const analyzeResumeResponseScoreBreakdownItemScoreMultipleOf = 1;
+
+export const analyzeResumeResponseScoreBreakdownItemWeightedContributionMin = 0;
+export const analyzeResumeResponseScoreBreakdownItemWeightedContributionMax = 100;
+
+export const analyzeResumeResponseScoreBreakdownItemEvidenceItemExcerptMax = 500;
+
+export const analyzeResumeResponseScoreBreakdownMin = 6;
+export const analyzeResumeResponseScoreBreakdownMax = 6;
+
+export const analyzeResumeResponseEvidenceItemExcerptMax = 500;
+
+export const analyzeResumeResponseKeywordAnalysisMatchesItemEvidenceItemExcerptMax = 500;
+
+export const analyzeResumeResponseConfidenceScoreMin = 0;
+export const analyzeResumeResponseConfidenceScoreMax = 100;
+export const analyzeResumeResponseConfidenceScoreMultipleOf = 1;
 
 
 
@@ -50,6 +84,72 @@ export const AnalyzeResumeResponse = zod.object({
   "suggestions": zod.array(zod.string()),
   "atsFeedback": zod.array(zod.string()),
   "recommendation": zod.string(),
+  "analysisMode": zod.enum(['role_readiness', 'job_match']),
+  "targetRole": zod.string(),
+  "overallScore": zod.number().min(analyzeResumeResponseOverallScoreMin).max(analyzeResumeResponseOverallScoreMax).multipleOf(analyzeResumeResponseOverallScoreMultipleOf),
+  "overallAssessment": zod.string(),
+  "scoreBreakdown": zod.array(zod.object({
+  "dimension": zod.enum(['role_job_alignment', 'relevant_skills', 'achievements_impact', 'experience_education_fit', 'clarity_organization', 'ats_readability_keyword_coverage']),
+  "weight": zod.number().min(analyzeResumeResponseScoreBreakdownItemWeightMin).max(analyzeResumeResponseScoreBreakdownItemWeightMax).multipleOf(analyzeResumeResponseScoreBreakdownItemWeightMultipleOf),
+  "score": zod.number().min(analyzeResumeResponseScoreBreakdownItemScoreMin).max(analyzeResumeResponseScoreBreakdownItemScoreMax).multipleOf(analyzeResumeResponseScoreBreakdownItemScoreMultipleOf),
+  "weightedContribution": zod.number().min(analyzeResumeResponseScoreBreakdownItemWeightedContributionMin).max(analyzeResumeResponseScoreBreakdownItemWeightedContributionMax),
+  "explanation": zod.string(),
+  "evidence": zod.array(zod.object({
+  "source": zod.enum(['resume', 'job_description']),
+  "strength": zod.enum(['strong', 'moderate', 'weak']),
+  "excerpt": zod.string().min(1).max(analyzeResumeResponseScoreBreakdownItemEvidenceItemExcerptMax),
+  "assessment": zod.string()
+})),
+  "gaps": zod.array(zod.string()),
+  "recommendations": zod.array(zod.string())
+})).min(analyzeResumeResponseScoreBreakdownMin).max(analyzeResumeResponseScoreBreakdownMax),
+  "evidence": zod.array(zod.object({
+  "source": zod.enum(['resume', 'job_description']),
+  "strength": zod.enum(['strong', 'moderate', 'weak']),
+  "excerpt": zod.string().min(1).max(analyzeResumeResponseEvidenceItemExcerptMax),
+  "assessment": zod.string()
+})),
+  "missingEvidence": zod.array(zod.string()),
+  "criticalIssues": zod.array(zod.string()),
+  "recommendations": zod.array(zod.object({
+  "priority": zod.enum(['critical', 'high', 'medium', 'optional']),
+  "issue": zod.string(),
+  "whyItMatters": zod.string(),
+  "section": zod.string(),
+  "improvement": zod.string(),
+  "example": zod.string().optional(),
+  "informationNeeded": zod.string().optional()
+})),
+  "atsAssessment": zod.object({
+  "summary": zod.string(),
+  "sectionHeadings": zod.array(zod.string()),
+  "strongestSections": zod.array(zod.string()),
+  "contactInformation": zod.string(),
+  "employmentEducation": zod.string(),
+  "dateConsistency": zod.string(),
+  "formattingIndicators": zod.array(zod.string())
+}),
+  "keywordAnalysis": zod.object({
+  "source": zod.enum(['job_description', 'role_profile', 'none']),
+  "summary": zod.string(),
+  "matches": zod.array(zod.object({
+  "term": zod.string(),
+  "expectation": zod.enum(['required', 'preferred', 'role_relevant']),
+  "status": zod.enum(['strong', 'partial', 'not_evidenced']),
+  "evidence": zod.array(zod.object({
+  "source": zod.enum(['resume', 'job_description']),
+  "strength": zod.enum(['strong', 'moderate', 'weak']),
+  "excerpt": zod.string().min(1).max(analyzeResumeResponseKeywordAnalysisMatchesItemEvidenceItemExcerptMax),
+  "assessment": zod.string()
+}))
+}))
+}),
+  "confidence": zod.object({
+  "score": zod.number().min(analyzeResumeResponseConfidenceScoreMin).max(analyzeResumeResponseConfidenceScoreMax).multipleOf(analyzeResumeResponseConfidenceScoreMultipleOf),
+  "explanation": zod.string()
+}),
+  "limitations": zod.array(zod.string()),
+  "inputTruncated": zod.boolean(),
   "emailSent": zod.boolean()
 })
 

@@ -7,6 +7,7 @@
     "dev": "node ./build.mjs && node --enable-source-maps ./dist/index.mjs",
     "build": "node ./build.mjs",
     "start": "node --enable-source-maps ./dist/index.mjs",
+    "test": "pnpm --filter @workspace/scripts exec tsx --test ../artifacts/api-server/src/lib/analysis.test.ts ../artifacts/api-server/src/lib/email-report.test.ts ../artifacts/api-server/src/lib/pdf-extraction.test.ts ../artifacts/api-server/src/routes/resume.test.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {

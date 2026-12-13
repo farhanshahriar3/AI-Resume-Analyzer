@@ -5,10 +5,16 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { AnalysisMode } from './analysisMode';
 
 export interface ResumeAnalysisInput {
-  /** @minLength 50 */
+  /**
+     * @minLength 50
+     * @maxLength 100000
+     */
   resumeText: string;
+  analysisMode: AnalysisMode;
+  resumeTextTruncated?: boolean;
   fileName?: string;
   /**
      * @minLength 3
@@ -17,4 +23,9 @@ export interface ResumeAnalysisInput {
   email: string;
   role?: string;
   customRole?: string;
+  /**
+     * @minLength 1
+     * @maxLength 20000
+     */
+  jobDescription?: string;
 }

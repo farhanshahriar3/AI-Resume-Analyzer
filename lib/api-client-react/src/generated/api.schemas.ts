@@ -9,9 +9,22 @@ export interface HealthStatus {
   status: string;
 }
 
+export type AnalysisMode = typeof AnalysisMode[keyof typeof AnalysisMode];
+
+
+export const AnalysisMode = {
+  role_readiness: 'role_readiness',
+  job_match: 'job_match',
+} as const;
+
 export interface ResumeAnalysisInput {
-  /** @minLength 50 */
+  /**
+     * @minLength 50
+     * @maxLength 100000
+     */
   resumeText: string;
+  analysisMode: AnalysisMode;
+  resumeTextTruncated?: boolean;
   fileName?: string;
   /**
      * @minLength 3
@@ -20,6 +33,153 @@ export interface ResumeAnalysisInput {
   email: string;
   role?: string;
   customRole?: string;
+  /**
+     * @minLength 1
+     * @maxLength 20000
+     */
+  jobDescription?: string;
+}
+
+export type ScoreDimension = typeof ScoreDimension[keyof typeof ScoreDimension];
+
+
+export const ScoreDimension = {
+  role_job_alignment: 'role_job_alignment',
+  relevant_skills: 'relevant_skills',
+  achievements_impact: 'achievements_impact',
+  experience_education_fit: 'experience_education_fit',
+  clarity_organization: 'clarity_organization',
+  ats_readability_keyword_coverage: 'ats_readability_keyword_coverage',
+} as const;
+
+export type EvidenceItemSource = typeof EvidenceItemSource[keyof typeof EvidenceItemSource];
+
+
+export const EvidenceItemSource = {
+  resume: 'resume',
+  job_description: 'job_description',
+} as const;
+
+export type EvidenceItemStrength = typeof EvidenceItemStrength[keyof typeof EvidenceItemStrength];
+
+
+export const EvidenceItemStrength = {
+  strong: 'strong',
+  moderate: 'moderate',
+  weak: 'weak',
+} as const;
+
+export interface EvidenceItem {
+  source: EvidenceItemSource;
+  strength: EvidenceItemStrength;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  excerpt: string;
+  assessment: string;
+}
+
+export interface ScoreBreakdownItem {
+  dimension: ScoreDimension;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  weight: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  score: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  weightedContribution: number;
+  explanation: string;
+  evidence: EvidenceItem[];
+  gaps: string[];
+  recommendations: string[];
+}
+
+export type RecommendationPriority = typeof RecommendationPriority[keyof typeof RecommendationPriority];
+
+
+export const RecommendationPriority = {
+  critical: 'critical',
+  high: 'high',
+  medium: 'medium',
+  optional: 'optional',
+} as const;
+
+export interface Recommendation {
+  priority: RecommendationPriority;
+  issue: string;
+  whyItMatters: string;
+  section: string;
+  improvement: string;
+  example?: string;
+  informationNeeded?: string;
+}
+
+export interface AtsAssessment {
+  summary: string;
+  sectionHeadings: string[];
+  strongestSections: string[];
+  contactInformation: string;
+  employmentEducation: string;
+  dateConsistency: string;
+  formattingIndicators: string[];
+}
+
+export type KeywordAnalysisSource = typeof KeywordAnalysisSource[keyof typeof KeywordAnalysisSource];
+
+
+export const KeywordAnalysisSource = {
+  job_description: 'job_description',
+  role_profile: 'role_profile',
+  none: 'none',
+} as const;
+
+export type KeywordMatchExpectation = typeof KeywordMatchExpectation[keyof typeof KeywordMatchExpectation];
+
+
+export const KeywordMatchExpectation = {
+  required: 'required',
+  preferred: 'preferred',
+  role_relevant: 'role_relevant',
+} as const;
+
+export type KeywordMatchStatus = typeof KeywordMatchStatus[keyof typeof KeywordMatchStatus];
+
+
+export const KeywordMatchStatus = {
+  strong: 'strong',
+  partial: 'partial',
+  not_evidenced: 'not_evidenced',
+} as const;
+
+export interface KeywordMatch {
+  term: string;
+  expectation: KeywordMatchExpectation;
+  status: KeywordMatchStatus;
+  evidence: EvidenceItem[];
+}
+
+export interface KeywordAnalysis {
+  source: KeywordAnalysisSource;
+  summary: string;
+  matches: KeywordMatch[];
+}
+
+export interface Confidence {
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  score: number;
+  explanation: string;
 }
 
 export interface ResumeAnalysis {
@@ -34,6 +194,28 @@ export interface ResumeAnalysis {
   suggestions: string[];
   atsFeedback: string[];
   recommendation: string;
+  analysisMode: AnalysisMode;
+  targetRole: string;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  overallScore: number;
+  overallAssessment: string;
+  /**
+     * @minItems 6
+     * @maxItems 6
+     */
+  scoreBreakdown: ScoreBreakdownItem[];
+  evidence: EvidenceItem[];
+  missingEvidence: string[];
+  criticalIssues: string[];
+  recommendations: Recommendation[];
+  atsAssessment: AtsAssessment;
+  keywordAnalysis: KeywordAnalysis;
+  confidence: Confidence;
+  limitations: string[];
+  inputTruncated: boolean;
   emailSent: boolean;
 }
 

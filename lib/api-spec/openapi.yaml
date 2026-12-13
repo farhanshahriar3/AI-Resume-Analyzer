@@ -30,8 +30,8 @@ paths:
     post:
       operationId: analyzeResume
       tags: [resume]
-      summary: Analyze a PDF resume and email its report
-      description: Extracts resume content, scores it against a selected role, and sends a detailed report to the applicant.
+      summary: Analyze a resume and email its report
+      description: Reviews extracted resume text in the explicitly requested role-readiness or job-match mode, calculates a weighted score, and sends a detailed report. Job-match mode requires a job description.
       requestBody:
         required: true
         content:
@@ -47,6 +47,18 @@ paths:
                 $ref: "#/components/schemas/ResumeAnalysis"
         "400":
           description: Invalid upload or form data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Resume text could not be analyzed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
+          description: Gemini returned an invalid or unusable analysis
           content:
             application/json:
               schema:
@@ -77,10 +89,16 @@ components:
       required:
         - resumeText
         - email
+        - analysisMode
       properties:
         resumeText:
           type: string
           minLength: 50
+          maxLength: 100000
+        analysisMode:
+          $ref: "#/components/schemas/AnalysisMode"
+        resumeTextTruncated:
+          type: boolean
         fileName:
           type: string
         email:
@@ -91,6 +109,10 @@ components:
           type: string
         customRole:
           type: string
+        jobDescription:
+          type: string
+          minLength: 1
+          maxLength: 20000
     ResumeAnalysis:
       type: object
       required:
@@ -101,6 +123,20 @@ components:
         - suggestions
         - atsFeedback
         - recommendation
+        - analysisMode
+        - targetRole
+        - overallScore
+        - overallAssessment
+        - scoreBreakdown
+        - evidence
+        - missingEvidence
+        - criticalIssues
+        - recommendations
+        - atsAssessment
+        - keywordAnalysis
+        - confidence
+        - limitations
+        - inputTruncated
         - emailSent
       properties:
         score:
@@ -127,8 +163,233 @@ components:
             type: string
         recommendation:
           type: string
+        analysisMode:
+          $ref: "#/components/schemas/AnalysisMode"
+        targetRole:
+          type: string
+        overallScore:
+          type: number
+          multipleOf: 1
+          minimum: 0
+          maximum: 100
+        overallAssessment:
+          type: string
+        scoreBreakdown:
+          type: array
+          minItems: 6
+          maxItems: 6
+          items:
+            $ref: "#/components/schemas/ScoreBreakdownItem"
+        evidence:
+          type: array
+          items:
+            $ref: "#/components/schemas/EvidenceItem"
+        missingEvidence:
+          type: array
+          items:
+            type: string
+        criticalIssues:
+          type: array
+          items:
+            type: string
+        recommendations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Recommendation"
+        atsAssessment:
+          $ref: "#/components/schemas/AtsAssessment"
+        keywordAnalysis:
+          $ref: "#/components/schemas/KeywordAnalysis"
+        confidence:
+          $ref: "#/components/schemas/Confidence"
+        limitations:
+          type: array
+          items:
+            type: string
+        inputTruncated:
+          type: boolean
         emailSent:
           type: boolean
+    AnalysisMode:
+      type: string
+      enum:
+        - role_readiness
+        - job_match
+    ScoreDimension:
+      type: string
+      enum:
+        - role_job_alignment
+        - relevant_skills
+        - achievements_impact
+        - experience_education_fit
+        - clarity_organization
+        - ats_readability_keyword_coverage
+    EvidenceItem:
+      type: object
+      required:
+        - source
+        - strength
+        - excerpt
+        - assessment
+      properties:
+        source:
+          type: string
+          enum: [resume, job_description]
+        strength:
+          type: string
+          enum: [strong, moderate, weak]
+        excerpt:
+          type: string
+          minLength: 1
+          maxLength: 500
+        assessment:
+          type: string
+    ScoreBreakdownItem:
+      type: object
+      required:
+        - dimension
+        - weight
+        - score
+        - weightedContribution
+        - explanation
+        - evidence
+        - gaps
+        - recommendations
+      properties:
+        dimension:
+          $ref: "#/components/schemas/ScoreDimension"
+        weight:
+          type: number
+          multipleOf: 1
+          minimum: 0
+          maximum: 100
+        score:
+          type: number
+          multipleOf: 1
+          minimum: 0
+          maximum: 100
+        weightedContribution:
+          type: number
+          minimum: 0
+          maximum: 100
+        explanation:
+          type: string
+        evidence:
+          type: array
+          items:
+            $ref: "#/components/schemas/EvidenceItem"
+        gaps:
+          type: array
+          items:
+            type: string
+        recommendations:
+          type: array
+          items:
+            type: string
+    Recommendation:
+      type: object
+      required:
+        - priority
+        - issue
+        - whyItMatters
+        - section
+        - improvement
+      properties:
+        priority:
+          type: string
+          enum: [critical, high, medium, optional]
+        issue:
+          type: string
+        whyItMatters:
+          type: string
+        section:
+          type: string
+        improvement:
+          type: string
+        example:
+          type: string
+        informationNeeded:
+          type: string
+    AtsAssessment:
+      type: object
+      required:
+        - summary
+        - sectionHeadings
+        - strongestSections
+        - contactInformation
+        - employmentEducation
+        - dateConsistency
+        - formattingIndicators
+      properties:
+        summary:
+          type: string
+        sectionHeadings:
+          type: array
+          items:
+            type: string
+        strongestSections:
+          type: array
+          items:
+            type: string
+        contactInformation:
+          type: string
+        employmentEducation:
+          type: string
+        dateConsistency:
+          type: string
+        formattingIndicators:
+          type: array
+          items:
+            type: string
+    KeywordMatch:
+      type: object
+      required:
+        - term
+        - expectation
+        - status
+        - evidence
+      properties:
+        term:
+          type: string
+        expectation:
+          type: string
+          enum: [required, preferred, role_relevant]
+        status:
+          type: string
+          enum: [strong, partial, not_evidenced]
+        evidence:
+          type: array
+          items:
+            $ref: "#/components/schemas/EvidenceItem"
+    KeywordAnalysis:
+      type: object
+      required:
+        - source
+        - summary
+        - matches
+      properties:
+        source:
+          type: string
+          enum: [job_description, role_profile, none]
+        summary:
+          type: string
+        matches:
+          type: array
+          items:
+            $ref: "#/components/schemas/KeywordMatch"
+    Confidence:
+      type: object
+      required:
+        - score
+        - explanation
+      properties:
+        score:
+          type: number
+          multipleOf: 1
+          minimum: 0
+          maximum: 100
+        explanation:
+          type: string
     ErrorResponse:
       type: object
       required:

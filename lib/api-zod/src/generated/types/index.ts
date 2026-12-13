@@ -6,7 +6,22 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './analysisMode';
+export * from './atsAssessment';
+export * from './confidence';
 export * from './errorResponse';
+export * from './evidenceItem';
+export * from './evidenceItemSource';
+export * from './evidenceItemStrength';
 export * from './healthStatus';
+export * from './keywordAnalysis';
+export * from './keywordAnalysisSource';
+export * from './keywordMatch';
+export * from './keywordMatchExpectation';
+export * from './keywordMatchStatus';
+export * from './recommendation';
+export * from './recommendationPriority';
 export * from './resumeAnalysis';
 export * from './resumeAnalysisInput';
+export * from './scoreBreakdownItem';
+export * from './scoreDimension';
