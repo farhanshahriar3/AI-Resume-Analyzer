@@ -1,6 +1,4 @@
-# AI-Resume-Analyzer
 
-Repository for https://replit.com/@farhanshahriar9/AI-Resume-Analyzer.
 
 ## Overview
 
